@@ -1,0 +1,10 @@
+# Response headers for Netlify and Cloudflare Pages (other hosts ignore this file).
+# GitHub Pages can't set headers: there the CSP comes from the <meta> tag in index.html instead.
+# Keep in sync with that tag and deploy/nginx.conf.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Permissions-Policy: bluetooth=(self), screen-wake-lock=(self), camera=(), microphone=(), geolocation=(), payment=()
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Cross-Origin-Opener-Policy: same-origin
+  Cache-Control: no-cache

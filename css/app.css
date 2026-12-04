@@ -1,0 +1,488 @@
+:root {
+  color-scheme: dark;
+  --bg: #0f1115;
+  --surface-1: #171a21;
+  --surface-2: #1f232c;
+  --surface-3: #282d38;
+  --border: #2a2f3a;
+  --text-primary: #efefef;
+  --text-secondary: #9c9c9c;
+  --series-speed: #338ced;
+  --series-aux: #e76624;
+  --good: #0aac23;
+  --warn: #d28e05;
+  --critical: #eb6263;
+  --chart-grid: #262b35;
+  --chart-off: rgba(255, 255, 255, 0.045);
+  --radius: 14px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--text-primary);
+  font: 14px/1.45 var(--font);
+  min-height: 100vh;
+  -webkit-tap-highlight-color: transparent;
+}
+h1, h2, h3 { margin: 0; font-weight: 600; }
+h2 { font-size: 15px; letter-spacing: .01em; }
+h3 { font-size: 13px; }
+a { color: var(--series-speed); }
+code, kbd { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+kbd { background: var(--surface-3); border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; }
+.muted { color: var(--text-secondary); }
+.small { font-size: 12px; }
+[hidden] { display: none !important; }
+body.no-aux .aux-only { display: none !important; }
+
+/* ------------------------------------------------ top bar */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding: 14px 22px; border-bottom: 1px solid var(--border); background: var(--surface-1);
+  position: sticky; top: 0; z-index: 10;
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+/* The logo is an emoji in a 30×30 box, the size the old SVG logo was. */
+.brand-logo { display: grid; place-items: center; width: 30px; height: 30px; flex: none; font-size: 26px; line-height: 1; font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+.brand h1 { font-size: 17px; }
+.conn { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.pill {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 99px;
+  background: var(--surface-2); border: 1px solid var(--border); font-size: 13px; white-space: nowrap;
+}
+.pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-secondary); }
+.pill[data-state="connected"] .dot { background: var(--good); box-shadow: 0 0 8px var(--good); }
+.pill[data-state="connecting"] .dot, .pill[data-state="reconnecting"] .dot { background: var(--warn); animation: blink 1s infinite; }
+@keyframes blink { 50% { opacity: .25; } }
+
+/* ------------------------------------------------ buttons */
+.btn {
+  appearance: none; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary);
+  padding: 8px 14px; border-radius: 10px; font: inherit; font-weight: 550; cursor: pointer;
+  transition: background .12s, border-color .12s, transform .06s;
+}
+.btn:hover:not(:disabled) { background: var(--surface-3); }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.primary { background: var(--series-speed); border-color: transparent; color: #fff; }
+.btn.primary:hover:not(:disabled) { background: #4a9af0; }
+.btn.danger { background: var(--critical); border-color: transparent; color: #fff; }
+.btn.ghost { background: transparent; }
+.icon-btn {
+  appearance: none; width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border);
+  background: transparent; color: var(--text-primary); font: 600 15px var(--font); cursor: pointer;
+  display: inline-grid; place-items: center;
+}
+.icon-btn:hover { background: var(--surface-3); }
+:focus-visible { outline: 2px solid var(--series-speed); outline-offset: 2px; }
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+
+/* ------------------------------------------------ banner & toasts */
+.banner {
+  margin: 14px 22px 0; padding: 12px 16px; border-radius: 12px; border: 1px solid #5a4210;
+  background: #2a2110; color: #f3d9a1; font-size: 13px;
+}
+.banner.critical { border-color: #6b2526; background: #2c1415; color: #f5b8b8; }
+.toasts { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); display: grid; gap: 8px; z-index: 50; width: min(440px, 92vw); }
+.toast {
+  background: var(--surface-3); border: 1px solid var(--border); border-left: 4px solid var(--series-speed);
+  padding: 10px 14px; border-radius: 10px; box-shadow: 0 8px 30px rgba(0,0,0,.45); animation: pop .18s ease-out;
+}
+.toast.warn { border-left-color: var(--warn); }
+.toast.error { border-left-color: var(--critical); }
+@keyframes pop { from { transform: translateY(8px); opacity: 0; } }
+
+/* ------------------------------------------------ layout */
+/* Two rows. Top: Controls (330–420px) beside the chart, which takes the rest. Bottom: Timer and
+   Patterns at 50% each. */
+.layout { display: grid; gap: 16px; padding: 16px 22px 28px; }
+.layout-row { display: grid; gap: 16px; min-width: 0; }
+.row-top { grid-template-columns: minmax(330px, 420px) minmax(0, 1fr); }
+.row-bottom { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+/* The chart card sets the top row's height. Controls doesn't add to it (height 0, then stretched
+   to 100% of the row), so the two match exactly; any extra content (open panels) scrolls inside. */
+.row-top .controls {
+  height: 0; min-height: 100%;
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--surface-3) transparent;
+}
+@media (max-width: 1180px) {
+  .row-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@media (max-width: 820px) {
+  .layout { padding: 12px; gap: 12px; }
+  .layout-row { gap: 12px; }
+  .topbar { padding: 12px; }
+}
+/* Only phones stack everything into one column. */
+@media (max-width: 640px) {
+  .row-top, .row-bottom { grid-template-columns: minmax(0, 1fr); }
+  .row-top .controls { height: auto; min-height: 0; overflow: visible; } /* stacked: natural height */
+}
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; min-width: 0; }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+.card-head h2 { margin-right: auto; }
+
+/* ------------------------------------------------ controls */
+.top-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.power-btn, .stop-btn {
+  appearance: none; border-radius: 12px; font: inherit; cursor: pointer; min-height: 64px;
+  display: flex; align-items: center; justify-content: center; gap: 10px; border: 1px solid var(--border);
+}
+.power-btn { background: var(--surface-2); color: var(--text-primary); }
+.power-btn b { font-size: 13px; padding: 2px 8px; border-radius: 6px; background: var(--surface-3); color: var(--text-secondary); }
+.power-btn small, .stop-btn small { color: var(--text-secondary); font-weight: 400; }
+.power-btn[aria-pressed="true"] { border-color: var(--good); box-shadow: inset 0 0 0 1px var(--good); }
+.power-btn[aria-pressed="true"] svg { color: var(--good); }
+.power-btn[aria-pressed="true"] b { background: var(--good); color: #fff; }
+.power-btn.uncertain b { background: var(--warn); color: #111; }
+.stop-btn {
+  flex-direction: column; gap: 0; background: var(--critical); color: #fff; font-weight: 800; font-size: 20px; letter-spacing: .08em; border-color: transparent;
+}
+.stop-btn small { color: rgba(255,255,255,.85); font-size: 11px; letter-spacing: 0; }
+.stop-btn:hover:not(:disabled) { filter: brightness(1.08); }
+.stop-btn:active:not(:disabled) { transform: scale(.98); }
+.power-btn:disabled, .stop-btn:disabled, .finish-btn:disabled { opacity: .4; cursor: not-allowed; }
+/* Power sits in the top bar beside Connect device, sized like the other top-bar buttons. */
+.conn .power-btn { min-height: 0; height: 38px; padding: 0 10px 0 12px; gap: 8px; border-radius: 10px; font-size: 14px; font-weight: 600; }
+.conn .power-btn b { font-size: 12px; padding: 1px 7px; }
+/* Lit while the power button is held, from this app or on the device itself. */
+.power-btn.held, .power-btn.held[aria-pressed="true"] { border-color: var(--warn); box-shadow: inset 0 0 0 1px var(--warn); }
+.power-btn.held svg { color: var(--warn); }
+/* Prevent finish: yellow, beside STOP. While active it shows a countdown and a pulsing ring. */
+.finish-btn {
+  appearance: none; border-radius: 12px; font: inherit; cursor: pointer; min-height: 64px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  background: #f2c230; color: #1d1700; border: 1px solid transparent;
+  font-weight: 800; font-size: 15px; letter-spacing: .06em; line-height: 1.15; text-align: center; padding: 4px 8px;
+}
+.finish-btn small { color: rgba(29,23,0,.75); font-size: 11px; font-weight: 500; letter-spacing: 0; }
+.finish-btn:hover:not(:disabled) { filter: brightness(1.06); }
+.finish-btn:active:not(:disabled) { transform: scale(.98); }
+.finish-btn.active { background: #ffd54a; box-shadow: 0 0 0 3px rgba(242,194,48,.35); animation: holdPulse 1.6s ease-in-out infinite; }
+@keyframes holdPulse { 50% { box-shadow: 0 0 0 6px rgba(242,194,48,.15); } }
+
+.channel {
+  display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 14px; align-items: center;
+  padding: 14px 0; border-top: 1px solid var(--border);
+}
+.gauge { position: relative; width: 112px; height: 112px; }
+.gauge svg { width: 100%; height: 100%; transform: rotate(135deg); }
+.g-track, .g-fill { fill: none; stroke-width: 10; stroke-linecap: round; }
+.g-track { stroke: var(--surface-3); }
+.g-fill { stroke: var(--ch-color); transition: stroke-dasharray .08s linear; }
+.g-target { fill: var(--surface-1); stroke: var(--text-primary); stroke-width: 2.5; opacity: 0; transition: opacity .15s; }
+.g-target.on { opacity: 1; }
+.g-center { position: absolute; inset: 0; display: grid; place-content: center; grid-auto-flow: column; align-items: baseline; }
+.g-value { font-size: 30px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.g-unit { font-size: 13px; color: var(--text-secondary); margin-left: 1px; }
+.channel[data-ch="speed"] { --ch-color: var(--series-speed); }
+.channel[data-ch="aux"] { --ch-color: var(--series-aux); }
+
+.ch-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.ch-head h3 { font-size: 15px; }
+.ch-head h3::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--ch-color); margin-right: 7px; }
+.badge { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: var(--surface-3); color: var(--text-secondary); white-space: nowrap; }
+.badge.synced { background: rgba(10,172,35,.16); color: #7fdc8c; }
+.held-ind { font-size: 12px; color: var(--text-secondary); margin-left: auto; white-space: nowrap; }
+
+.slider-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; gap: 8px; align-items: center; }
+.hold-btn {
+  appearance: none; height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2);
+  color: var(--text-primary); font: 600 22px/1 var(--font); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.hold-btn:hover:not(:disabled) { background: var(--surface-3); }
+.hold-btn.active { background: var(--ch-color); border-color: transparent; color: #fff; }
+.hold-btn:disabled { opacity: .4; cursor: not-allowed; }
+.slider { position: relative; height: 40px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; }
+.slider-fill { position: absolute; inset: 0 auto 0 0; width: 0; background: color-mix(in srgb, var(--ch-color) 55%, transparent); }
+.slider-cap { position: absolute; top: 0; bottom: 0; right: 0; width: 0; background: repeating-linear-gradient(135deg, rgba(235,98,99,.25) 0 4px, transparent 4px 8px); border-left: 1px solid rgba(235,98,99,.6); }
+.slider input {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer;
+}
+.slider input:disabled { cursor: not-allowed; }
+.slider input::-webkit-slider-runnable-track { height: 100%; background: transparent; }
+.slider input::-moz-range-track { background: transparent; }
+.slider input::-webkit-slider-thumb { -webkit-appearance: none; width: 6px; height: 38px; border-radius: 3px; background: #fff; box-shadow: 0 0 0 2px var(--surface-1); }
+.slider input::-moz-range-thumb { width: 6px; height: 38px; border: 0; border-radius: 3px; background: #fff; box-shadow: 0 0 0 2px var(--surface-1); }
+
+.presets { display: flex; gap: 6px; margin-top: 8px; }
+.presets button { min-width: 0; }
+@media (max-width: 400px) { .channel { grid-template-columns: 88px minmax(0, 1fr); } .gauge { width: 88px; height: 88px; } .g-value { font-size: 24px; } }
+.presets button, .chips button {
+  flex: 1; appearance: none; border: 1px solid var(--border); background: transparent; color: var(--text-primary);
+  border-radius: 8px; padding: 5px 0; font: 500 12px var(--font); cursor: pointer;
+}
+.presets button:hover:not(:disabled), .chips button:hover { background: var(--surface-3); }
+.presets button:disabled { opacity: .4; cursor: not-allowed; }
+.ch-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary); margin-top: 8px; }
+.ch-meta b { color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.led { font: 600 10px ui-monospace, Consolas, monospace; padding: 3px 7px; border-radius: 6px; background: var(--surface-2); color: var(--text-secondary); border: 1px solid var(--border); }
+.led.on { background: var(--warn); color: #111; border-color: transparent; }
+/* On-Screen Control panel: the device's own buttons, sized for touch (44px is the usual minimum target). */
+.device-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.dev-btn {
+  appearance: none; min-height: 44px; padding: 8px 12px; border-radius: 10px; cursor: pointer;
+  font-family: inherit; font-size: 16px; font-weight: 600; line-height: 1.2; color: var(--text-primary);
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.dev-btn:hover:not(:disabled) { background: var(--surface-3); }
+.dev-btn.active, .dev-btn.on { background: var(--warn); color: #111; border-color: transparent; }
+.dev-btn:disabled { opacity: .4; cursor: not-allowed; }
+.note { font-size: 12px; color: var(--text-secondary); margin: 12px 0 0; }
+
+/* ------------------------------------------------ chart */
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-secondary); flex-wrap: wrap; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.legend i.legend-off { height: 12px; width: 12px; background: rgba(255,255,255,.12); border-radius: 3px; }
+.legend i.legend-target { background: none; border-top: 2px dashed var(--text-secondary); height: 0; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 9px; overflow: hidden; }
+.seg button { appearance: none; border: 0; background: transparent; color: var(--text-secondary); padding: 5px 10px; font: 500 12px var(--font); cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--border); }
+.seg button.on { background: var(--surface-3); color: var(--text-primary); }
+.chart-wrap { position: relative; height: 364px; } /* matched to the Controls card's content height */
+.chart-wrap canvas { position: absolute; left: 0; top: 0; display: block; cursor: crosshair; touch-action: pan-y; }
+.chart-tip {
+  position: absolute; pointer-events: none; background: var(--surface-3); border: 1px solid var(--border); border-radius: 10px;
+  padding: 8px 10px; font-size: 12px; min-width: 150px; box-shadow: 0 6px 24px rgba(0,0,0,.4);
+}
+.tip-time { color: var(--text-secondary); margin-bottom: 4px; }
+.tip-row { display: flex; align-items: center; gap: 7px; }
+.tip-row i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.tip-row i.tip-power { background: var(--text-secondary); }
+.tip-row i.tip-power.on { background: var(--good); }
+.tip-row b { margin-left: auto; font-variant-numeric: tabular-nums; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-top: 14px; }
+.stat { background: var(--surface-2); border-radius: 10px; padding: 9px 12px; }
+.stat span { display: block; font-size: 11px; color: var(--text-secondary); }
+.stat b { font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
+
+/* ------------------------------------------------ timer */
+.timer-main { display: grid; grid-template-columns: 150px 1fr; gap: 18px; align-items: center; }
+@media (max-width: 520px) { .timer-main { grid-template-columns: 1fr; justify-items: center; } }
+.timer-ring { position: relative; width: 150px; height: 150px; }
+.timer-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring-track, .ring-fill { fill: none; stroke-width: 8; }
+.ring-track { stroke: var(--surface-3); }
+.ring-fill { stroke: var(--series-speed); stroke-linecap: round; transition: stroke-dashoffset .25s linear; }
+.timer-ring.warn .ring-fill { stroke: var(--warn); }
+.timer-readout { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.timer-readout span { font-size: 32px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.timer-readout small { color: var(--text-secondary); font-size: 12px; }
+.timer-controls { display: grid; gap: 10px; min-width: 0; width: 100%; }
+.chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(32px, 1fr)); gap: 5px; }
+.chips button { min-width: 0; background: var(--surface-2); font-size: 14px; font-weight: 600; padding: 6px 0; } /* same fill as the pattern buttons */
+/* Add-time row: same chips, a little wider for "+10" and "+15", after an "Add" label. */
+.add-chips { grid-template-columns: auto repeat(4, minmax(44px, 1fr)); align-items: center; }
+.add-chips[hidden], .chips[hidden] { display: none; }
+.add-label { font-size: 12px; color: var(--text-secondary); padding-right: 4px; }
+#timerMystery[aria-pressed="true"] { border-color: var(--series-speed); box-shadow: inset 0 0 0 1px var(--series-speed); } /* same as a selected pattern */
+/* Mystery length: the ring stays full and dashed instead of draining, so it gives nothing away. */
+.timer-ring.mystery .ring-fill { stroke-dasharray: 10 9; stroke-linecap: butt; }
+.field { display: grid; gap: 4px; font-size: 12px; color: var(--text-secondary); }
+.field input[type="number"], .field select, textarea {
+  font: inherit; font-size: 14px; color: var(--text-primary); background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 8px; padding: 7px 10px; width: 100%;
+}
+.field-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.check { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+.check input { width: 16px; height: 16px; accent-color: var(--series-speed); }
+.range-line { display: flex; align-items: center; gap: 10px; }
+.range-line input { flex: 1; accent-color: var(--series-speed); }
+.range-line output { min-width: 44px; text-align: right; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+/* ------------------------------------------------ patterns */
+.pattern-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.pattern {
+  appearance: none; text-align: left; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary);
+  border-radius: 10px; padding: 9px 11px; cursor: pointer; font: inherit;
+}
+.pattern b { display: block; font-size: 13px; }
+.pattern span { display: block; font-size: 11px; color: var(--text-secondary); line-height: 1.3; margin-top: 2px; }
+.pattern[aria-checked="true"] { border-color: var(--series-speed); box-shadow: inset 0 0 0 1px var(--series-speed); }
+.pattern.running b::after { content: " ▶"; color: var(--good); font-size: 11px; }
+.pat-preview { width: 100%; height: 56px; display: block; margin: 12px 0 4px; }
+.custom-editor { display: grid; gap: 6px; margin-top: 8px; }
+textarea { font-family: ui-monospace, Consolas, monospace; font-size: 13px; resize: vertical; }
+.errors { color: var(--critical); font-size: 12px; }
+.pat-options { display: flex; align-items: end; gap: 16px; margin-top: 10px; }
+.pat-options .grow { flex: 1; }
+.pat-progress { height: 6px; border-radius: 3px; background: var(--surface-3); margin-top: 12px; overflow: hidden; }
+.pat-progress div { height: 100%; width: 0; background: var(--series-speed); transition: width .2s linear; }
+#patHint { margin-top: 6px; min-height: 18px; }
+
+/* ------------------------------------------------ log */
+.log { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow: auto; font: 12px/1.6 ui-monospace, Consolas, monospace; background: var(--surface-2); border-radius: 10px; padding: 8px 12px; }
+.log li { display: flex; gap: 10px; }
+.log li span { min-width: 0; overflow-wrap: anywhere; }
+.log li time { color: var(--text-secondary); flex: none; }
+.log li.warn span { color: #f2c46b; }
+.log li.error span { color: var(--critical); }
+.log li.tx span { color: #8ab4e8; }
+.log li.rx span { color: #b9a6f0; }
+.log:empty::before { content: "Nothing yet."; color: var(--text-secondary); }
+
+
+/* ------------------------------------------------ dialogs */
+.dialog { border: 1px solid var(--border); border-radius: 16px; background: var(--surface-1); color: var(--text-primary); padding: 0; width: min(560px, 94vw); max-height: 90vh; }
+.dialog::backdrop { background: rgba(0,0,0,.6); backdrop-filter: blur(2px); }
+.dialog-body { padding: 18px 20px 20px; display: grid; gap: 10px; }
+.dialog-head { display: flex; align-items: center; justify-content: space-between; }
+.dialog h3 { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-secondary); }
+.cal-row { display: grid; grid-template-columns: 90px auto auto 1fr; gap: 8px; align-items: center; }
+.cal-row output { color: var(--text-secondary); font-size: 12px; }
+.keys { border-collapse: collapse; width: 100%; }
+.keys td { padding: 6px 0; border-bottom: 1px solid var(--border); }
+.keys td:first-child { width: 45%; }
+ul.small { padding-left: 18px; margin: 0; display: grid; gap: 4px; }
+
+body.stopped .stop-btn { animation: flash .5s 3; }
+@keyframes flash { 50% { filter: brightness(1.6); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+@media (forced-colors: active) {
+  .hold-btn.active, .led.on { outline: 3px solid Highlight; }
+}
+
+/* series swatches (classes instead of inline styles, so a strict CSP can be used) */
+.swatch-speed { background: var(--series-speed); }
+.swatch-aux { background: var(--series-aux); }
+
+/* pattern <-> timer link */
+.timed-check { margin-top: 10px; align-items: flex-start; }
+.timed-check input { margin-top: 2px; }
+.timed-check small { display: block; font-size: 11px; }
+.timed-check b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.check input:disabled + * , .check:has(input:disabled) { opacity: .55; }
+
+/* ------------------------------------------------ collapsible panels in the Controls card */
+.fold { border-top: 1px solid var(--border); }
+.fold summary {
+  list-style: none; display: flex; align-items: center; gap: 8px; padding: 11px 2px; cursor: pointer;
+  font-size: 13px; font-weight: 600; user-select: none; -webkit-user-select: none; border-radius: 8px;
+}
+.fold summary::-webkit-details-marker { display: none; }
+.fold summary::before {
+  content: ""; width: 7px; height: 7px; flex: none; margin: 0 4px 0 2px;
+  border-right: 2px solid var(--text-secondary); border-bottom: 2px solid var(--text-secondary);
+  transform: rotate(-45deg); transition: transform .15s;
+}
+.fold[open] summary::before { transform: rotate(45deg); }
+.fold summary:hover .fold-title { color: #fff; }
+.fold-meta {
+  margin-left: auto; font-size: 11px; font-weight: 400; color: var(--text-secondary);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60%;
+}
+.fold[open] .fold-meta#logLast { visibility: hidden; }
+.fold-body { padding: 0 0 12px; display: grid; gap: 10px; }
+.fold-help { margin: 0; }
+#foldButtons .fold-help { font-size: 13.5px; line-height: 1.45; } /* On-Screen Control: easier to read on touch screens */
+.sum-led { width: 8px; height: 8px; border-radius: 50%; background: var(--surface-3); flex: none; transition: background .1s; }
+.sum-led.on { background: var(--warn); box-shadow: 0 0 6px var(--warn); }
+.problem-badge { background: rgba(235,98,99,.18); color: #f5b8b8; }
+.log-filter { justify-self: start; max-width: 100%; overflow-x: auto; }
+.fold .log { max-height: 260px; }
+.small-btn { padding: 6px 10px; font-size: 12px; }
+.fold .btn-row { margin-top: 0; }
+.fold .note { margin: 0; }
+.tool-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tool-row .btn:disabled + .muted { opacity: .8; }
+.tool-heading { margin: 4px 0 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text-secondary); }
+
+/* timer finale */
+.finale-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 13px; }
+.finale-row select {
+  font: inherit; font-size: 13px; color: var(--text-primary); background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 7px; padding: 3px 6px;
+}
+.finale-row select:disabled { opacity: .5; }
+.timer-ring.finale .ring-fill { stroke: var(--series-aux); }
+
+/* ------------------------------------------------ compact Controls card
+   Sized so the card fits the chart's height (.chart-wrap 364px) with both panels closed; opening a panel
+   scrolls it. If you add space here, grow .chart-wrap by the same amount. */
+.controls .card-head { margin-bottom: 14px; }
+.controls .top-actions { margin-bottom: 12px; }
+.controls .finish-btn, .controls .stop-btn { min-height: 52px; }
+.controls .stop-btn { font-size: 18px; }
+.controls .finish-btn { font-size: 14px; }
+.controls .channel { grid-template-columns: 92px minmax(0, 1fr); gap: 12px; padding: 14px 0; }
+.controls .gauge { width: 92px; height: 92px; }
+.controls .g-value { font-size: 25px; }
+.controls .ch-head { margin-bottom: 8px; }
+.controls .slider-row { grid-template-columns: 34px minmax(0, 1fr) 34px; gap: 6px; }
+.controls .hold-btn, .controls .slider { height: 34px; }
+.controls .hold-btn { font-size: 20px; }
+.controls .slider input::-webkit-slider-thumb { height: 32px; }
+.controls .slider input::-moz-range-thumb { height: 32px; }
+.controls .presets { margin-top: 8px; }
+.controls .presets button { padding: 3px 0; }
+.controls .ch-meta { margin-top: 6px; }
+.controls .fold summary { padding: 11px 2px; }
+
+/* ------------------------------------------------ fit to screen (Settings → General)
+   Desktop only: wide enough for the two-column rows, with a mouse. The page is locked to the window
+   height; the bottom row takes what it needs (up to half) and the chart stretches to fill the rest.
+   If a window is very short, the cards scroll inside themselves rather than the page scrolling. */
+@media (min-width: 1024px) and (min-height: 560px) and (hover: hover) and (pointer: fine) {
+  body.fit { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+  body.fit .topbar, body.fit .banner { flex: none; }
+  body.fit .topbar { padding-top: 8px; padding-bottom: 8px; }
+  body.fit .layout {
+    flex: 1; min-height: 0; padding: 10px 16px 12px; gap: 10px;
+    grid-template-rows: minmax(0, 1fr) fit-content(50%);
+  }
+  body.fit .layout-row { gap: 10px; min-height: 0; }
+  body.fit .card { padding: 11px 14px; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--surface-3) transparent; }
+  body.fit .card-head { margin-bottom: 8px; }
+  body.fit .row-top .controls { height: auto; min-height: 0; }
+  body.fit .controls .top-actions { margin-bottom: 4px; }
+  body.fit .controls .finish-btn, body.fit .controls .stop-btn { min-height: 42px; }
+  body.fit .controls .stop-btn { font-size: 16px; }
+  body.fit .controls .finish-btn { font-size: 13px; }
+  body.fit .controls .channel { grid-template-columns: 78px minmax(0, 1fr); padding: 3px 0; }
+  body.fit .controls .gauge { width: 78px; height: 78px; }
+  body.fit .controls .g-value { font-size: 21px; }
+  body.fit .controls .ch-head { margin-bottom: 2px; }
+  body.fit .controls .slider-row { grid-template-columns: 28px minmax(0, 1fr) 28px; }
+  body.fit .controls .hold-btn, body.fit .controls .slider { height: 28px; }
+  body.fit .controls .slider input::-webkit-slider-thumb { height: 26px; }
+  body.fit .controls .slider input::-moz-range-thumb { height: 26px; }
+  body.fit .controls .presets { margin-top: 4px; }
+  body.fit .controls .presets button { padding: 1px 0; }
+  body.fit .controls .ch-meta { margin-top: 2px; }
+  body.fit .controls .fold summary { padding: 5px 2px; }
+
+  /* Chart: the canvas takes whatever height is left. */
+  body.fit .chart-card { display: flex; flex-direction: column; overflow: hidden; }
+  body.fit .chart-wrap { flex: 1; height: auto; min-height: 90px; }
+  body.fit .stats { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+  body.fit .stat { padding: 5px 9px; }
+  body.fit .stat b { font-size: 15px; }
+
+  /* Timer: smaller ring, controls in two columns. */
+  body.fit .timer-main { grid-template-columns: 112px minmax(0, 1fr); gap: 14px; }
+  body.fit .timer-ring { width: 112px; height: 112px; }
+  body.fit .timer-readout span { font-size: 25px; }
+  body.fit .timer-readout small { font-size: 11px; }
+  body.fit .timer-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 7px 12px; align-items: end; }
+  body.fit .timer-controls .chips, body.fit .timer-controls .finale-row { grid-column: 1 / -1; }
+  body.fit .timer-controls .btn-row { margin: 0; }
+  body.fit .field input[type="number"], body.fit .field select { padding-top: 5px; padding-bottom: 5px; }
+
+  /* Patterns: names only (the description is the button's tooltip), shorter preview. */
+  body.fit .pattern-list { gap: 6px; }
+  body.fit .pattern { padding: 6px 10px; }
+  body.fit .pattern span { display: none; }
+  body.fit .pat-preview { height: 36px; margin: 8px 0 2px; }
+  body.fit .pat-options { margin-top: 4px; }
+  body.fit .pattern-card .btn-row { margin-top: 6px; }
+  body.fit .pat-progress { margin-top: 8px; }
+}

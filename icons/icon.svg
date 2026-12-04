@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Full-bleed background so the icon also works as a maskable icon; the glass stays inside the
+       central safe zone (a circle 80% of the width) that launchers never crop. -->
+  <rect width="512" height="512" fill="#0f1115"/>
+  <circle cx="256" cy="256" r="196" fill="#1b2a3d"/>
+  <text x="256" y="268" font-size="270" text-anchor="middle" dominant-baseline="central"
+        font-family="Segoe UI Emoji, Apple Color Emoji, Noto Color Emoji, sans-serif">🥛</text>
+</svg>

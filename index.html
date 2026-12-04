@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1115">
+  <!-- GitHub Pages can't send headers, so the Content-Security-Policy is set here. Keep it in sync with
+       public/_headers and deploy/nginx.conf (frame-ancestors only works as a header, so it's not here). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <title>Milk Extraction Controls</title>
+  <meta name="description" content="Control F-Machine Bluetooth devices from your browser: live levels, timer and patterns.">
+  <link rel="icon" href="icons/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png?v=2">
+  <link rel="manifest" href="manifest.webmanifest?v=3">
+  <link rel="stylesheet" href="css/app.css?v=17">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-logo" aria-hidden="true">🥛</span>
+      <h1>Milk Extraction Controls</h1>
+    </div>
+    <div class="conn">
+      <span id="connPill" class="pill" data-state="disconnected" role="status" aria-live="polite"><i class="dot"></i><span id="connText">Not connected</span></span>
+      <button id="btnPower" class="power-btn" type="button" aria-pressed="false" disabled title="Power on/off (P)">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v8M6.3 6.3a8 8 0 1 0 11.4 0" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+        <span class="pw-label">Power</span>
+        <b id="powerState">OFF</b>
+      </button>
+      <button id="btnConnect" class="btn primary" type="button">Connect device</button>
+      <button id="btnDisconnect" class="btn ghost" type="button" hidden>Disconnect</button>
+      <button id="btnSettings" class="icon-btn" type="button" aria-label="Settings" title="Settings &amp; calibration">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4L10.7 6a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.3 2.5h4l.3-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
+      </button>
+      <button id="btnHelp" class="icon-btn" type="button" aria-label="Keyboard shortcuts and help" title="Shortcuts &amp; help">?</button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <main class="layout">
+    <div class="layout-row row-top">
+    <!-- ============================== CONTROLS -->
+    <section class="card controls" aria-labelledby="hControls">
+      <div class="card-head">
+        <h2 id="hControls">Controls</h2>
+        <span id="modelName" class="muted"></span>
+      </div>
+
+      <div class="top-actions">
+        <button id="btnHold" class="finish-btn" type="button" disabled title="Drop to minimum for 15–30 seconds, then carry on">
+          <span id="holdLabel">PREVENT FINISH</span><small id="holdSub">F</small>
+        </button>
+        <button id="btnStop" class="stop-btn" type="button" disabled>
+          STOP<small>Space / Esc</small>
+        </button>
+      </div>
+
+      <div id="channels"></div>
+
+      <details class="fold" id="foldButtons">
+        <summary>
+          <span class="fold-title">On-Screen Control</span>
+          <i class="sum-led" id="sumLed" title="A button on the device is pressed"></i>
+          <span class="fold-meta">device buttons</span>
+        </summary>
+        <div class="fold-body">
+          <div class="device-buttons">
+            <button type="button" class="led dev-btn" data-bit="4" data-key="speed" data-dir="down" disabled>Speed −</button>
+            <button type="button" class="led dev-btn" data-bit="2" data-key="speed" data-dir="up" disabled>Speed +</button>
+            <button type="button" class="led dev-btn aux-only" data-bit="16" data-key="aux" data-dir="down" disabled><span class="aux-name-cap">Suction</span> −</button>
+            <button type="button" class="led dev-btn aux-only" data-bit="8" data-key="aux" data-dir="up" disabled><span class="aux-name-cap">Suction</span> +</button>
+          </div>
+          <p class="small muted fold-help">Press and hold, like the buttons on the device itself. Each one lights
+            up while it's held, whether this app sent the press or someone pressed the button on the device.</p>
+        </div>
+      </details>
+
+      <details class="fold" id="foldLog">
+        <summary>
+          <span class="fold-title">Development Tools</span>
+          <span id="logBadge" class="badge problem-badge" hidden></span>
+          <span class="fold-meta" id="logLast"></span>
+        </summary>
+        <div class="fold-body">
+          <p class="note">
+            The device only accepts button presses and doesn't report its speed, so the app
+            <strong>estimates</strong> levels from how long buttons are held. Sending a level to 0% or 100%
+            overshoots slightly to re-sync. Calibrate ramp times in Settings for best accuracy.
+          </p>
+
+          <div class="tool-row">
+            <button id="btnDemo" class="btn ghost small-btn" type="button">Demo mode</button>
+            <span class="small muted" id="demoHint">Try the app with a simulated device. Nothing is sent over Bluetooth.</span>
+          </div>
+
+          <h4 class="tool-heading">Activity log</h4>
+          <div class="seg log-filter" id="logFilter" role="group" aria-label="Log filter">
+            <button type="button" data-f="all" class="on">All</button>
+            <button type="button" data-f="events">Events</button>
+            <button type="button" data-f="tx">Bluetooth</button>
+            <button type="button" data-f="warn">Problems</button>
+          </div>
+          <ol id="log" class="log" aria-live="off"></ol>
+          <div class="btn-row">
+            <button id="btnExport" class="btn ghost small-btn" type="button">Export session (CSV)</button>
+            <button id="btnExportLog" class="btn ghost small-btn" type="button">Export log</button>
+            <button id="btnClearLog" class="btn ghost small-btn" type="button">Clear</button>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- ============================== CHART -->
+    <section class="card chart-card" aria-labelledby="hChart">
+      <div class="card-head">
+        <h2 id="hChart">Live levels</h2>
+        <div class="legend" aria-hidden="true">
+          <span><i class="swatch-speed"></i>Speed</span>
+          <span class="aux-only"><i class="swatch-aux"></i><span id="legendAux">Suction</span></span>
+          <span><i class="legend-off"></i>Power off</span>
+          <span><i class="legend-target"></i>Target</span>
+        </div>
+        <div class="seg" id="windowSeg" role="group" aria-label="Chart time window">
+          <button type="button" data-sec="60">1m</button>
+          <button type="button" data-sec="120">2m</button>
+          <button type="button" data-sec="300">5m</button>
+          <button type="button" data-sec="900">15m</button>
+          <button type="button" data-sec="1800">30m</button>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="chart" role="img" aria-label="Speed and suction over time"></canvas>
+        <div id="chartTip" class="chart-tip" hidden></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>Session</span><b id="stSession">0:00</b></div>
+        <div class="stat"><span>Powered on</span><b id="stOn">0:00</b></div>
+        <div class="stat"><span>Avg speed</span><b id="stAvgSpeed">—</b></div>
+        <div class="stat"><span>Peak speed</span><b id="stPeakSpeed">—</b></div>
+        <div class="stat aux-only"><span>Avg <span class="aux-name">suction</span></span><b id="stAvgAux">—</b></div>
+        <div class="stat"><span>Commands</span><b id="stCmds">0</b></div>
+      </div>
+    </section>
+    </div>
+
+    <div class="layout-row row-bottom">
+
+    <!-- ============================== TIMER -->
+    <section class="card timer-card" aria-labelledby="hTimer">
+      <div class="card-head"><h2 id="hTimer">Timer</h2><span id="timerState" class="muted"></span></div>
+      <div class="timer-main">
+        <div class="timer-ring">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle cx="60" cy="60" r="52" class="ring-track"/>
+            <circle cx="60" cy="60" r="52" class="ring-fill" id="timerRing"/>
+          </svg>
+          <div class="timer-readout"><span id="timerDisplay">10:00</span><small id="timerSub">countdown</small></div>
+        </div>
+        <div class="timer-controls">
+          <div class="chips" id="timerPresets">
+            <button type="button" data-min="5">5</button><button type="button" data-min="10">10</button>
+            <button type="button" data-min="15">15</button><button type="button" data-min="20">20</button>
+            <button type="button" data-min="30">30</button><button type="button" data-min="45">45</button>
+            <button type="button" data-min="60">60</button>
+            <button type="button" id="timerMystery" aria-pressed="false" title="Mystery: a random length from 5 to 60 minutes, kept hidden">?</button>
+          </div>
+          <!-- Shown instead of the presets while a timer is active (running, or paused partway). -->
+          <div class="chips add-chips" id="timerAddChips" role="group" aria-label="Add time to this session" hidden>
+            <span class="add-label">Add</span>
+            <button type="button" data-add="1" title="Add 1 minute">+1</button><button type="button" data-add="5" title="Add 5 minutes">+5</button>
+            <button type="button" data-add="10" title="Add 10 minutes">+10</button><button type="button" data-add="15" title="Add 15 minutes">+15</button>
+          </div>
+          <label class="field">Minutes <input id="timerMinutes" type="number" min="1" max="240" step="1" value="10"></label>
+          <label class="field">When time is up
+            <select id="timerAction">
+              <option value="rampdown">Ease down, then power off</option>
+              <option value="off">Stop immediately</option>
+              <option value="alert">Alert only</option>
+            </select>
+          </label>
+          <div class="finale-row">
+            <label class="check"><input id="finaleOn" type="checkbox"> Finale: ramp up over the last</label>
+            <select id="finaleMin" aria-label="Finale length in minutes">
+              <option value="1">1</option><option value="2" selected>2</option><option value="3">3</option>
+              <option value="5">5</option><option value="10">10</option>
+            </select>
+            <span>min to</span>
+            <select id="finalePeak" aria-label="Finale peak level">
+              <option value="60">60%</option><option value="70">70%</option><option value="80">80%</option>
+              <option value="90">90%</option><option value="100" selected>100%</option>
+            </select>
+          </div>
+          <label class="check"><input id="timerWarn" type="checkbox" checked> Chime 1 minute before the end</label>
+          <div class="btn-row">
+            <button id="timerStart" class="btn primary" type="button">Start</button>
+            <button id="timerReset" class="btn ghost" type="button">Reset</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== PATTERNS -->
+    <section class="card pattern-card" aria-labelledby="hPatterns">
+      <div class="card-head"><h2 id="hPatterns">Patterns</h2><span id="patState" class="muted"></span></div>
+      <div id="patternList" class="pattern-list" role="radiogroup" aria-label="Pattern"></div>
+      <canvas id="patPreview" class="pat-preview" height="56" aria-hidden="true"></canvas>
+      <div id="customEditor" class="custom-editor" hidden>
+        <label for="customText" class="muted">One step per line: <code>speed% suction% seconds</code></label>
+        <textarea id="customText" rows="6" spellcheck="false"></textarea>
+        <div id="customErrors" class="errors" role="alert"></div>
+      </div>
+      <div class="pat-options">
+        <label class="field grow">Intensity <span class="range-line"><input id="patIntensity" type="range" min="20" max="150" step="5" value="100"><output id="patIntensityOut">100%</output></span></label>
+        <label class="check"><input id="patLoop" type="checkbox" checked> Loop</label>
+      </div>
+      <label class="check timed-check"><input id="patTimed" type="checkbox" checked>
+        <span>Run for the timer length <b id="patTimedLen"></b><small class="muted">Starting, pausing and ending follow the timer</small></span>
+      </label>
+      <div class="btn-row">
+        <button id="patStart" class="btn primary" type="button" disabled>Start pattern</button>
+      </div>
+      <div class="pat-progress" aria-hidden="true"><div id="patBar"></div></div>
+      <div id="patHint" class="muted small"></div>
+    </section>
+    </div>
+  </main>
+
+  <!-- ============================== SETTINGS -->
+  <dialog id="settingsDialog" class="dialog">
+    <form method="dialog" class="dialog-body" id="settingsForm">
+      <div class="dialog-head"><h2>Settings</h2><button class="icon-btn" value="close" aria-label="Close">✕</button></div>
+
+      <h3>Safety</h3>
+      <label class="field">Speed limit <span class="range-line"><input name="speedCap" type="range" min="10" max="100" step="5"><output></output></span></label>
+      <label class="field aux-only"><span><span class="aux-name-cap">Suction</span> limit</span> <span class="range-line"><input name="auxCap" type="range" min="10" max="100" step="5"><output></output></span></label>
+      <label class="check"><input name="estopPower" type="checkbox"> Emergency stop also presses the power button</label>
+      <label class="check"><input name="powerOffResets" type="checkbox"> Device returns to minimum levels when powered off</label>
+
+      <h3>Level estimation</h3>
+      <label class="field">Speed ramp time (0 → 100%), seconds <input name="speedRangeSec" type="number" min="0.5" max="60" step="0.1"></label>
+      <label class="field aux-only"><span><span class="aux-name-cap">Suction</span> ramp time, seconds</span> <input name="auxRangeSec" type="number" min="0.5" max="60" step="0.1"></label>
+      <label class="field">Minimum press length, ms <input name="minPressMs" type="number" min="40" max="1000" step="10"></label>
+      <label class="field">Minimum change per press, % <input name="minStepPct" type="number" min="0" max="50" step="1"></label>
+      <label class="field">Re-sync overshoot at 0/100%, % <input name="syncMarginPct" type="number" min="0" max="60" step="1"></label>
+
+      <h3>Calibrate</h3>
+      <p class="muted small">Measure how long the device takes to sweep from minimum to maximum. Start with the device
+        powered on and at its <em>lowest</em> level. Press <b>Start</b>, then press <b>At max</b> the moment it stops getting faster.</p>
+      <div class="cal-row">
+        <span>Speed</span>
+        <button type="button" class="btn ghost" data-cal-start="speed">Start</button>
+        <button type="button" class="btn primary" data-cal-stop="speed" disabled>At max</button>
+        <output data-cal-out="speed"></output>
+      </div>
+      <div class="cal-row aux-only">
+        <span class="aux-name-cap">Suction</span>
+        <button type="button" class="btn ghost" data-cal-start="aux">Start</button>
+        <button type="button" class="btn primary" data-cal-stop="aux" disabled>At max</button>
+        <output data-cal-out="aux"></output>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn ghost" id="btnResync">Re-sync levels to 0%</button>
+        <button type="button" class="btn ghost" id="btnMarkMin">Device is at minimum now</button>
+        <button type="button" class="btn ghost" id="btnFlipPower">Power indicator is wrong</button>
+      </div>
+
+      <h3>Mystery timer</h3>
+      <p class="muted small">The <b>?</b> timer preset picks a hidden length between these two, in whole minutes.</p>
+      <div class="field-pair">
+        <label class="field">Shortest, minutes <input name="mysteryMin" type="number" min="1" max="240" step="1"></label>
+        <label class="field">Longest, minutes <input name="mysteryMax" type="number" min="1" max="240" step="1"></label>
+      </div>
+
+      <h3>General</h3>
+      <label class="check"><input name="wakeLock" type="checkbox"> Keep the screen awake while connected</label>
+      <label class="check"><input name="sounds" type="checkbox"> Sounds (timer chimes, alerts)</label>
+      <label class="check"><input name="fitScreen" type="checkbox"> Fit everything on one screen, no scrolling (desktop only)</label>
+      <div class="btn-row">
+        <button type="button" class="btn ghost" id="btnDefaults">Restore defaults</button>
+      </div>
+
+      <h3>About</h3>
+      <p class="muted small">Milk Extraction Controls works offline and keeps your settings in this browser only. It isn't affiliated with F-Machine.
+        Protocol per <a href="https://buttplug.io/stpihkal/protocols/f-machine/f-machine-ble/" target="_blank" rel="noopener">STPIHKAL</a>.</p>
+    </form>
+  </dialog>
+
+  <!-- ============================== HELP -->
+  <dialog id="helpDialog" class="dialog">
+    <form method="dialog" class="dialog-body">
+      <div class="dialog-head"><h2>Shortcuts &amp; help</h2><button class="icon-btn" value="close" aria-label="Close">✕</button></div>
+      <table class="keys">
+        <tr><td><kbd>Space</kbd> / <kbd>Esc</kbd></td><td>Emergency stop</td></tr>
+        <tr><td><kbd>F</kbd></td><td>Prevent finish: minimum for 15–30 s, then carry on (press again to carry on now)</td></tr>
+        <tr><td><kbd>P</kbd></td><td>Power on/off</td></tr>
+        <tr><td><kbd>↑</kbd> <kbd>↓</kbd> (hold)</td><td>Speed up / down</td></tr>
+        <tr><td><kbd>→</kbd> <kbd>←</kbd> (hold)</td><td>Suction up / down</td></tr>
+        <tr><td><kbd>0</kbd>–<kbd>9</kbd></td><td>Speed to 0–90% (<kbd>Shift</kbd> = suction)</td></tr>
+        <tr><td><kbd>M</kbd></td><td>Speed to 100% (<kbd>Shift</kbd> = suction)</td></tr>
+        <tr><td><kbd>T</kbd></td><td>Start / pause timer</td></tr>
+        <tr><td><kbd>?</kbd></td><td>This help</td></tr>
+      </table>
+      <h3>Getting connected</h3>
+      <ul class="small">
+        <li>Use Chrome, Edge or Opera on Windows, macOS, Linux, ChromeOS or Android. On iPhone or iPad, use the Bluefy browser.</li>
+        <li>Turn the device on, then click <b>Connect device</b> and pick the entry starting with <code>FM-</code>.</li>
+        <li>No pairing in system settings is needed. If the device doesn't show up, make sure no other app is connected to it.</li>
+        <li>If the link drops, the app reconnects automatically. On reconnect it sends button releases so nothing stays held.</li>
+      </ul>
+      <h3>About the levels</h3>
+      <p class="small">The F-Machine protocol works like the physical buttons: hold to ramp, release to stop.
+        Levels shown here are estimates, so calibrate the ramp times in Settings. A <span class="badge synced">synced</span>
+        badge means the level was just driven to an end stop and is exact. Presses of the device's own buttons are detected and included.</p>
+    </form>
+  </dialog>
+
+  <div id="toasts" class="toasts" aria-live="assertive"></div>
+
+  <template id="channelTpl">
+    <div class="channel">
+      <div class="gauge">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="48" class="g-track"/>
+          <circle cx="60" cy="60" r="48" class="g-fill"/>
+          <circle r="5" class="g-target" cx="60" cy="12"/>
+        </svg>
+        <div class="g-center"><span class="g-value">0</span><span class="g-unit">%</span></div>
+      </div>
+      <div class="ch-body">
+        <div class="ch-head">
+          <h3 class="ch-name">Speed</h3>
+          <span class="badge sync">estimate</span>
+          <span class="held-ind" aria-live="polite"></span>
+        </div>
+        <div class="slider-row">
+          <button class="hold-btn" type="button" data-dir="down">−</button>
+          <div class="slider">
+            <div class="slider-fill"></div>
+            <div class="slider-cap"></div>
+            <input type="range" min="0" max="100" step="1" value="0">
+          </div>
+          <button class="hold-btn" type="button" data-dir="up">+</button>
+        </div>
+        <div class="presets">
+          <button type="button" data-v="0">0</button><button type="button" data-v="25">25</button>
+          <button type="button" data-v="50">50</button><button type="button" data-v="75">75</button>
+          <button type="button" data-v="100">Max</button>
+        </div>
+        <div class="ch-meta"><span>Target <b class="target-val">—</b></span><span>Limit <b class="cap-val">100%</b></span></div>
+      </div>
+    </div>
+  </template>
+
+  <script src="js/protocol.js?v=17"></script>
+  <script src="js/transport.js?v=17"></script>
+  <script src="js/controller.js?v=17"></script>
+  <script src="js/patterns.js?v=17"></script>
+  <script src="js/chart.js?v=17"></script>
+  <script src="js/app.js?v=17"></script>
+</body>
+</html>
